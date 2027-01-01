@@ -1,4 +1,4 @@
-// Wall run, first test: jump off a ledge beside a wall, hold R
+// Wall run: jump off a ledge beside a wall, hold R
 #include "mods/service.hpp"
 #include "mods/svc/hook.hpp"
 #include "d/actor/d_a_alink.h"
@@ -11,6 +11,7 @@ DEFINE_HOOK(&daAlink_c::execute, LinkExecute);
 
 static int sFrames = 0;
 static float sHeight = 0.0f;
+static int sAnimProc = -1;  // proc the run animation was started in, -1 = not running
 
 static void afterLink(ModContext*, void* args, void*, void*) {
     daAlink_c* link = mods::arg<daAlink_c*>(args, 0);
@@ -18,6 +19,7 @@ static void afterLink(ModContext*, void* args, void*, void*) {
                  link->mProcID == daAlink_c::PROC_FALL;
     if (!inAir) {
         sFrames = 0;
+        sAnimProc = -1;  // the game sets its own animation on landing
         return;
     }
     if (mDoCPd_c::getHoldR(PAD_1) && link->mLinkAcch.ChkWallHit() && sFrames < 60) {
@@ -28,6 +30,17 @@ static void afterLink(ModContext*, void* args, void*, void*) {
         link->current.pos.y = sHeight;
         link->speed.y = 0.0f;
         link->mNormalSpeed = 20.0f;
+
+        // ANM_MG_KICK is replaced by wall_run_animation.dusk
+        // Start once (calling every frame would freeze it on the first pose),
+        // and again if the game switched from jumping to falling
+        if (sAnimProc != link->mProcID) {
+            link->setSingleAnimeBase(daAlink_c::ANM_MG_KICK);
+            sAnimProc = link->mProcID;
+        }
+    } else if (sAnimProc != -1) {
+        link->setSingleAnimeBase(daAlink_c::ANM_JUMP);
+        sAnimProc = -1;
     }
 }
 
@@ -35,6 +48,7 @@ extern "C" {
 
 MOD_EXPORT ModResult mod_initialize(ModError* error) {
     sFrames = 0;
+    sAnimProc = -1;
     mods::hook::add_post<LinkExecute>(afterLink);
     return MOD_OK;
 }
