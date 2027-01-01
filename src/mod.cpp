@@ -31,11 +31,11 @@ static void afterLink(ModContext*, void* args, void*, void*) {
         link->speed.y = 0.0f;
         link->mNormalSpeed = 20.0f;
 
-        // ANM_MG_KICK is replaced by wall_run_animation.dusk
+        // ANM_COW_THROW_LEFT is replaced by wall_run_animation.dusk
         // Start once (calling every frame would freeze it on the first pose),
         // and again if the game switched from jumping to falling
         if (sAnimProc != link->mProcID) {
-            link->setSingleAnimeBase(daAlink_c::ANM_MG_KICK);
+            link->setSingleAnimeBase(daAlink_c::ANM_COW_THROW_LEFT);
             sAnimProc = link->mProcID;
         }
     } else if (sAnimProc != -1) {
